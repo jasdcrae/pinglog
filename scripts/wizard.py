@@ -100,9 +100,10 @@ def wizard(env, detected):
     print("\nInternet monitoring")
     env["PUBLIC_TARGETS"] = merge(ask("Internet targets", env["PUBLIC_TARGETS"]), ask("Extra public IPs"))
     public = m.items(env, "PUBLIC_TARGETS")
-    env["TCP_TARGETS"] = ask(
-        "TCP checks (IP:port)", ",".join(t for t in m.items(env, "TCP_TARGETS") if t.split(":")[0] in public)
-    )
+    tcp = ",".join(t for t in m.items(env, "TCP_TARGETS") if t.split(":")[0] in public)
+    if env["TCP_TARGETS"] and not tcp and public:
+        tcp = public[0] + ":443"
+    env["TCP_TARGETS"] = ask("TCP checks (IP:port)", tcp)
     print("\nDNS monitoring")
     reference = ",".join(t for t in m.items(env, "DNS_RESOLVERS") if t in public)
     env["DNS_RESOLVERS"] = ask("Public reference resolvers (also listed as Internet targets)", reference)

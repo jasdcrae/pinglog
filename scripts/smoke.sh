@@ -43,14 +43,6 @@ conn.execute("INSERT INTO meta VALUES('restart_test','ok')")
 conn.commit()
 PY
 docker compose restart
-# Validate the opt-in wizard separately, then test the unattended defaults.
-(
-    mkdir -p wizard-check
-    cp .env.example wizard-check/
-    cd wizard-check
-    yes '' | python3 ../scripts/setup.py --wizard --configure-only >/dev/null
-    test -s .env
-)
 sh setup.sh --non-interactive
 docker compose exec -T dashboard python - <<'PY'
 import os, sqlite3

@@ -866,11 +866,23 @@ table.data .row-divergent {
   .settings label { grid-template-columns:1fr; margin-top:16px }
   .settings footer { flex-wrap:wrap }
   .settings footer span { width:100% }
-  .topbar { flex-wrap:wrap; height:auto; gap:6px; padding:10px 12px }
-  .topbar-tabs { order:3; flex-basis:100%; margin-left:0 }
-  .topbar-title,.version-chip { display:none }
+
+  .topbar-title,.topbar-sep,.version-chip { display:none }
   .range-picker button { padding:4px 6px; min-width:0 }
 }
 
 .settings input {scroll-margin-block:150px}
 .settings input::placeholder {color:var(--text-muted)}
+
+@media (max-width:1120px) {
+  .topbar { flex-wrap:wrap; height:auto; gap:6px; padding:10px 12px }
+  .topbar-tabs { order:3; flex-basis:100%; margin-left:0; flex-wrap:wrap; overflow:visible }
+  .topbar-tab.active { background:var(--accent-soft) }
+  .topbar-tab.active::after { display:none }
+}
+@media (max-width:550px) {
+  .topbar-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .topbar-tab { justify-content:center; padding:6px 2px }
+  .topbar-right { min-width:0; flex-wrap:wrap; justify-content:flex-end }
+  .range-custom { max-width:100%; flex-wrap:wrap }
+}
