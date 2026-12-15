@@ -179,3 +179,19 @@ def test_backup_restore(tmp_db, tmp_path, monkeypatch):
     reopened = db.connect(restored, read_only=True)
     assert db.get_meta(reopened, "check") == "persisted"
     reopened.close()
+
+
+def test_startup_retries_reset_and_waits_for_measurements(monkeypatch):
+    from io import BytesIO
+    from unittest.mock import Mock
+
+    client = Mock()
+    client.open.side_effect = [
+        ConnectionResetError(104, "reset"),
+        BytesIO(b'{"healthy":false}'),
+        BytesIO(b'{"healthy":true,"unverified":[]}'),
+    ]
+    monkeypatch.setattr(setup, "build_opener", lambda *a: client)
+    monkeypatch.setattr(setup.time, "sleep", lambda delay: None)
+    setup.wait_for_dashboard("http://127.0.0.1:32769", config()["WEB_PASSWORD"])
+    assert client.open.call_count == 3

@@ -23,7 +23,11 @@ jobs:
           python -m pytest
           python scripts/privacy.py
           for script in web/static/js/*.js; do node --check "$script"; done
-      - name: Verify Docker install, persistent storage and restart
-        run: sh scripts/smoke.sh
-      - if: always()
-        run: docker compose down --volumes || true
+      - name: Install from a clean ZIP and verify restart, persistence and reports
+        run: |
+          git archive --format=zip --prefix=pinglog-public/ HEAD -o "$RUNNER_TEMP/edition.zip"
+          cd "$RUNNER_TEMP"
+          unzip -q edition.zip
+          cd pinglog-public
+          trap 'docker compose down --volumes || true' EXIT
+          sh scripts/smoke.sh

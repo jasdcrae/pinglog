@@ -4,13 +4,13 @@ Self-hosted internet diagnostics for a home Linux server. Find out whether an in
 
 ![Synthetic outage summary](docs/screenshots/summary.png)
 
-**Local release candidate · 1.0.0-rc.1**
+**Release candidate · 1.0.0-rc.1**
 
 Two containers share one SQLite volume. The collector uses the Linux host network. The dashboard serves its own JavaScript, charts and styles so you can open it during an internet outage.
 
 ## Install from source
 
-Use a native Linux host with Python 3.10+, iproute2, timezone data, Docker Engine and the Docker Compose v2 plugin. Start with a trusted source ZIP or Git checkout. Extract the archive and open its top-level folder.
+Use a native Linux host with Python 3.10+, iproute2, timezone data, Docker Engine and the Docker Compose v2 plugin. On GitHub choose Code → Download ZIP. Extract the archive and open its top-level folder.
 
 ```sh
 sh setup.sh

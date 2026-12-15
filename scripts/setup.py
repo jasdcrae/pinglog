@@ -12,9 +12,10 @@ import sys
 import tempfile
 import time
 from base64 import b64encode
+from http.client import IncompleteRead
 from pathlib import Path
-from urllib.error import URLError
-from urllib.request import ProxyHandler, Request, build_opener
+from urllib.error import HTTPError, URLError
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
 
@@ -131,6 +132,39 @@ def save(path, env):
     os.replace(out.name, path)
 
 
+class NoRedirect(HTTPRedirectHandler):
+    """Never forward dashboard credentials to another location."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def wait_for_dashboard(base, password):
+    client = build_opener(ProxyHandler({}), NoRedirect())
+    token = b64encode(("pinglog:" + password).encode()).decode()
+    request = Request(base + "/api/monitor", headers={"Authorization": "Basic " + token})
+    for _ in range(60):
+        try:
+            with client.open(request, timeout=3) as response:
+                result = json.load(response)
+            if result["healthy"]:
+                print("Dashboard", base)
+                if result["unverified"]:
+                    print("Waiting for successful probes:", ", ".join(result["unverified"]))
+                return
+        except HTTPError as exc:
+            exc.close()
+            if exc.code not in (502, 503, 504):
+                raise ValueError(
+                    f"Unexpected dashboard response (HTTP {exc.code}). Check WEB_PORT and .env"
+                ) from exc
+        except (URLError, ConnectionError, TimeoutError, IncompleteRead):
+            # Docker can open the port before Waitress has started listening.
+            pass
+        time.sleep(3)
+    raise ValueError("Monitoring did not become ready. Check docker compose logs")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--configure-only", action="store_true")
@@ -180,23 +214,7 @@ def main():
         subprocess.run([*compose, "pull"], check=True)
         subprocess.run([*compose, "up", "-d", "--no-build"], check=True)
     base = "http://" + env["WEB_BIND"] + ":" + env["WEB_PORT"]
-    client = build_opener(ProxyHandler({}))
-    token = b64encode(("pinglog:" + env["WEB_PASSWORD"]).encode()).decode()
-    for _ in range(60):
-        try:
-            with client.open(
-                Request(base + "/api/monitor", headers={"Authorization": "Basic " + token}), timeout=3
-            ) as response:
-                result = json.load(response)
-            if result["healthy"]:
-                print("Dashboard", base)
-                if result["unverified"]:
-                    print("Waiting for successful probes:", ", ".join(result["unverified"]))
-                return
-        except URLError:
-            pass
-        time.sleep(3)
-    raise ValueError("Monitoring did not become ready. Check docker compose logs")
+    wait_for_dashboard(base, env["WEB_PASSWORD"])
 
 
 if __name__ == "__main__":
