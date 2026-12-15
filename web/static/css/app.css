@@ -364,6 +364,9 @@ summary,
 .export {
   position: relative;
 }
+.export > summary {
+  display: flex;
+}
 .popover {
   position: absolute;
   z-index: 10;
@@ -739,7 +742,8 @@ summary,
 .filter-bar summary {
   font-weight: 600;
 }
-summary .icon:last-child {
+.breakdown > summary .icon:last-child,
+.filter-bar > summary .icon:last-child {
   margin-left: auto;
 }
 details[open] > summary .icon:last-child:not(:only-child),
