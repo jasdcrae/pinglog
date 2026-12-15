@@ -601,3 +601,28 @@ def put_settings():
         db.set_meta(conn, monitoring.KEY, json.dumps(snap))
         conn.commit()
         return {"values": values, "revision": snap["revision"], "applied": False}
+
+
+@api_bp.route("/trend")
+def trend():
+    """Aggregate public probe measurements into fixed time buckets."""
+    start, end, _ = _resolve_range(request.args)
+    with closing(_conn()) as conn:
+        values = monitoring.active(conn)["values"]
+        clauses = []
+        params = [start, end - start + 1, start, end]
+        for protocol, key in (("icmp", "PUBLIC_TARGETS"), ("dns", "DNS_RESOLVERS"), ("tcp", "TCP_TARGETS")):
+            targets = monitoring.items(values, key)
+            if targets:
+                slots = ",".join("?" for _ in targets)
+                clauses.append(f"(probe_type = ? AND target IN ({slots}))")
+                params.extend([protocol, *targets])
+        rows = conn.execute(
+            "SELECT (ts - ?) * 144 / ? AS slot, probe_type AS proto, "
+            "AVG(avg_ms) AS ms, MAX(avg_ms) AS peak, COUNT(avg_ms) AS n, AVG(loss_pct) AS loss "
+            "FROM samples WHERE ts BETWEEN ? AND ? AND ("
+            + " OR ".join(clauses or ["0"])
+            + ") GROUP BY slot, probe_type ORDER BY slot",
+            params,
+        )
+        return jsonify(from_ts=start, to_ts=end, buckets=[dict(row) for row in rows])

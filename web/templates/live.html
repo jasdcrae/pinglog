@@ -1,13 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Live · pinglog{% endblock %}
+{% block title %}Live · Pinglog{% endblock %}
 {% block page_title %}Live{% endblock %}
-
 {% block content %}
-<div class="grid grid-live" id="liveGrid">
-  <div class="empty">Loading…</div>
-</div>
+<div class="panel-header"><div class="seg" id="protocols" role="group" aria-label="Protocol">
+{% for type,label in [('all','All'),('icmp','Ping'),('dns','DNS'),('tcp','TCP')] %}<button data-proto="{{type}}" aria-pressed="{{'true' if type=='all' else 'false'}}">{{label}}</button>{% endfor %}
+</div><small>Refreshes every 5 seconds</small></div>
+<section id="probes" aria-label="Live probes"></section>
 {% endblock %}
-
-{% block scripts %}
-<script defer src="{{ url_for('static', filename='js/live.js') }}"></script>
-{% endblock %}
+{% block scripts %}<script defer src="/static/js/live.js"></script>{% endblock %}

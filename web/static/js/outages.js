@@ -21,29 +21,31 @@
 
   function buildChips() {
     const k = document.getElementById('filterKind');
-    k.innerHTML = KINDS.map((x) =>
-      `<button type="button" class="filter-chip kind-${x}" data-kind="${x}"><span class="dot"></span>${x}</button>`
+    k.innerHTML = KINDS.map(
+      (x) =>
+        `<button type="button" aria-pressed="false" class="filter-chip kind-${x}" data-kind="${x}"><span class="dot"></span>${human(x)}</button>`,
     ).join('');
     k.querySelectorAll('button').forEach((b) => {
       b.addEventListener('click', () => {
         const v = b.dataset.kind;
         if (state.kindFilter.has(v)) state.kindFilter.delete(v);
         else state.kindFilter.add(v);
-        b.classList.toggle('active', state.kindFilter.has(v));
+        b.setAttribute('aria-pressed', state.kindFilter.has(v));
         render();
       });
     });
 
     const bl = document.getElementById('filterBlame');
-    bl.innerHTML = BLAMES.map((x) =>
-      `<button type="button" class="filter-chip blame-${x}" data-blame="${x}"><span class="dot"></span>${x}</button>`
+    bl.innerHTML = BLAMES.map(
+      (x) =>
+        `<button type="button" aria-pressed="false" class="filter-chip blame-${x}" data-blame="${x}"><span class="dot"></span>${human(x)}</button>`,
     ).join('');
     bl.querySelectorAll('button').forEach((b) => {
       b.addEventListener('click', () => {
         const v = b.dataset.blame;
         if (state.blameFilter.has(v)) state.blameFilter.delete(v);
         else state.blameFilter.add(v);
-        b.classList.toggle('active', state.blameFilter.has(v));
+        b.setAttribute('aria-pressed', state.blameFilter.has(v));
         render();
       });
     });
@@ -73,7 +75,7 @@
   function render() {
     const body = document.getElementById('outageBody');
     const filtered = state.rows.filter((o) => {
-      if (!state.showShort && (o.duration_s != null && o.duration_s < SHORT_OUTAGE_THRESHOLD_S)) return false;
+      if (!state.showShort && o.duration_s != null && o.duration_s < SHORT_OUTAGE_THRESHOLD_S) return false;
       if (state.kindFilter.size && !state.kindFilter.has(o.kind)) return false;
       if (state.blameFilter.size && o.blame && !state.blameFilter.has(o.blame)) return false;
       if (state.blameFilter.size && !o.blame) return false;
@@ -98,12 +100,13 @@
       return;
     }
 
-    body.innerHTML = filtered.map((o) => {
-      const recoveryClass = (o.recovery_duration_s && o.recovery_duration_s > 300) ? 'warn' : '';
-      const recoveryTxt = o.recovery_duration_s == null ? '—' : fmtDuration(o.recovery_duration_s);
-      return `
+    body.innerHTML = filtered
+      .map((o) => {
+        const recoveryClass = o.recovery_duration_s && o.recovery_duration_s > 300 ? 'warn' : '';
+        const recoveryTxt = o.recovery_duration_s == null ? '—' : fmtDuration(o.recovery_duration_s);
+        return `
       <tr class="clickable" data-id="${o.id}">
-        <td class="mono">${fmtDate(o.start_ts)}</td>
+        <td class="mono"><a href="/outages/${o.id}">${fmtDate(o.start_ts)}</a></td>
         <td class="mono">${o.end_ts ? fmtDate(o.end_ts) : '<span class="muted">ongoing</span>'}</td>
         <td class="num mono">${fmtDuration(o.duration_s)}</td>
         <td>${kindChip(o.kind)}</td>
@@ -111,10 +114,12 @@
         <td class="num mono">${o.max_latency_ms == null ? '—' : fmtMs(o.max_latency_ms)}</td>
         <td class="${recoveryClass} mono">${recoveryTxt}</td>
       </tr>`;
-    }).join('');
+      })
+      .join('');
 
     body.querySelectorAll('tr.clickable').forEach((tr) => {
-      tr.addEventListener('click', () => {
+      tr.addEventListener('click', (e) => {
+        if (e.target.closest('a')) return;
         window.location.href = `/outages/${tr.dataset.id}`;
       });
     });

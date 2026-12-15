@@ -1,57 +1,44 @@
 {% extends "base.html" %}
-{% block title %}Summary · pinglog{% endblock %}
-{% block page_title %}Summary{% endblock %}
-
+{% block title %}Overview · Pinglog{% endblock %}
+{% block page_title %}Overview{% endblock %}
 {% block content %}
-<section aria-label="Headline stats">
-  <div class="grid grid-stats-4" id="summaryStats">
-    <div class="stat-card"><div class="stat-label">Uptime</div><div class="stat-value" data-k="uptime">—</div><div class="stat-sub" data-k="uptime_sub">&nbsp;</div></div>
-    <div class="stat-card"><div class="stat-label">Total outage time</div><div class="stat-value" data-k="total">—</div><div class="stat-sub" data-k="total_sub">&nbsp;</div></div>
-    <div class="stat-card"><div class="stat-label">Outage count</div><div class="stat-value" data-k="count">—</div><div class="stat-sub" data-k="count_sub">&nbsp;</div></div>
-    <div class="stat-card"><div class="stat-label">Worst outage</div><div class="stat-value" data-k="worst">—</div><div class="stat-sub" data-k="worst_sub">&nbsp;</div></div>
+<section class="metrics" aria-label="Network summary">
+  <article class="panel metric mint">
+    <div><h2>{{icon('check')}} Uptime</h2><strong id="uptime">—</strong><small id="downtime">Estimated availability</small></div>
+    <svg viewBox="0 0 84 84" class="gauge" aria-hidden="true">
+     <defs><linearGradient id="health" x2=".95" y2="1"><stop stop-color="#35dbac"/><stop offset="1" stop-color="#00a27c"/></linearGradient></defs>
+     <circle cx="42" cy="42" r="36" stroke="var(--line)"/>
+     <circle cx="42" cy="42" r="36" pathLength="100" stroke="url(#health)" id="ring" stroke-dasharray="0 100" transform="rotate(-90 42 42)"/>
+     <path d="M30 43l8 8 16-18" stroke="var(--mint)" stroke-width="4" id="uptick" visibility="hidden"/>
+    </svg>
+  </article>
+  <article class="panel metric blue"><div><h2>{{icon('pulse')}} Avg. latency</h2><strong id="avg">—</strong><small id="peak">Public targets</small></div><div class="mini" id="latencyMini"></div></article>
+  <article class="panel metric orange"><div><h2>{{icon('outages')}} Outages</h2><strong id="events">—</strong><small id="longest">Recorded incidents</small></div><div class="mini bars" id="eventMini"></div></article>
+</section>
+<section class="panel trend">
+  <div class="panel-header"><div><h2 id="chartLabel">Network latency</h2><p class="dateRange"></p></div>
+    <div class="seg" id="metricPicker" role="group" aria-label="Measurement"><button data-mode="icmp" aria-pressed="true">Ping</button><button data-mode="dns">DNS</button><button data-mode="tcp">TCP</button><button data-mode="loss">Loss</button></div>
+  </div>
+  <div id="plot" role="slider" tabindex="0" aria-label="Explore measurements over time" aria-valuemin="0" aria-valuemax="143" aria-valuenow="143">
+    <div id="grid"></div><svg id="area" preserveAspectRatio="none" viewBox="0 0 1000 200" aria-hidden="true"></svg>
+    <div id="cursor" hidden><i></i><output id="bubble"></output></div>
+    <div id="chartEmpty" class="empty">Loading measurements…</div>
+  </div>
+  <div class="axis" id="axis"></div>
+  <div class="timeline"><div class="timeline-key"><strong>Outage history</strong><span><i></i>No incident</span><span><i></i>Outage</span><span><i></i>No data</span></div>
+    <div id="ticks"></div>
   </div>
 </section>
-
-<section class="panel" style="margin-top:16px;" aria-label="Timeline">
-  <div class="panel-header">
-    <h2>Timeline</h2>
-    <div class="panel-actions">
-      <a class="btn" id="exportCsv" href="#" download>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10"/></svg>
-        CSV
-      </a>
-      <a class="btn" id="exportPdf" href="#" download>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10"/></svg>
-        PDF
-      </a>
-    </div>
-  </div>
-  <div class="timeline-strip" id="timelineStrip" role="img" aria-label="Outage timeline">
-    <div class="timeline-empty" id="timelineEmpty">Loading…</div>
-  </div>
-  <div class="timeline-axis" id="timelineAxis"></div>
-</section>
-
-<section class="grid grid-2" style="margin-top:16px;">
-  <div class="panel">
-    <div class="panel-header"><h2>By kind</h2></div>
-    <table class="data">
-      <thead><tr><th>Kind</th><th class="num">Count</th><th class="num">% of outage time</th></tr></thead>
-      <tbody id="byKindBody"><tr><td colspan="3" class="muted">—</td></tr></tbody>
-    </table>
-  </div>
-  <div class="panel">
-    <div class="panel-header"><h2>By blame</h2></div>
-    <table class="data">
-      <thead><tr><th>Blame</th><th class="num">Count</th></tr></thead>
-      <tbody id="byBlameBody"><tr><td colspan="2" class="muted">—</td></tr></tbody>
-    </table>
-  </div>
-</section>
-
-<p class="foot-note">Probe cycle: {{ interval }}s target. All times {{ timezone }}.</p>
+<div class="two">
+  <section class="panel">
+    <div class="panel-header"><h2>Recent outages</h2><a href="/outages">View all {{icon('right')}}</a></div>
+    <div id="recent" class="list"></div>
+  </section>
+  <section class="panel">
+    <div class="panel-header"><h2>Live targets</h2><a href="/live">View live {{icon('right')}}</a></div>
+    <div id="quick" class="list"></div>
+  </section>
+</div>
+<details class="panel breakdown"><summary>Outage breakdown {{icon('down')}}</summary><div class="two" id="breakRows"></div></details>
 {% endblock %}
-
-{% block scripts %}
-<script defer src="{{ url_for('static', filename='js/summary.js') }}"></script>
-{% endblock %}
+{% block scripts %}<script defer src="/static/js/summary.js"></script>{% endblock %}

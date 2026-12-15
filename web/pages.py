@@ -25,7 +25,7 @@ pages_bp = Blueprint("pages", __name__)
 
 
 TABS = [
-    {"key": "summary", "label": "Summary", "href": "/"},
+    {"key": "summary", "label": "Overview", "href": "/"},
     {"key": "live", "label": "Live", "href": "/live"},
     {"key": "outages", "label": "Outages", "href": "/outages"},
     {"key": "diagnostics", "label": "Diagnostics", "href": "/diagnostics"},

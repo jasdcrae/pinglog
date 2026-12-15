@@ -38,7 +38,7 @@ To monitor a Pi-hole over Tailscale, enter its reachable IPv4 address under **In
 
 ## Read the results
 
-- **Summary** shows recorded incidents and exports CSV or PDF reports. Uptime estimates use the selected window. Gaps without measurements can overstate uptime.
+- **Overview** charts latency and loss for current public targets, shows recorded incidents and exports CSV or PDF reports. Select an outage on the history strip to see its details. Uptime estimates use the selected window. Gaps without measurements can overstate uptime.
 - **Live** shows individual results. A probe only participates in incident detection after its first successful or slow response. A never-working probe stays visible for diagnosis.
 - **Outages** groups at least three bad measurement cycles. A recovery grace period avoids splitting one event at a brief improvement.
 - **Diagnostics** compares routes and latency distributions. **Logs** records transitions.

@@ -4,13 +4,13 @@
 
 {% block content %}
 <div class="panel panel-flush">
-  <div class="filter-bar">
+  <details class="filter-bar" open><summary>{{icon("filter")}} Filters {{icon("down")}}</summary>
     <div class="filter-row">
-      <span class="filter-label">Kind</span>
+      <span class="filter-label">Type</span>
       <div class="filter-group" id="filterKind"></div>
     </div>
     <div class="filter-row">
-      <span class="filter-label">Blame</span>
+      <span class="filter-label">Likely cause</span>
       <div class="filter-group" id="filterBlame"></div>
     </div>
     <div class="filter-row filter-meta">
@@ -20,15 +20,15 @@
       </label>
       <span id="outageCount" class="filter-label" aria-live="polite"></span>
     </div>
-  </div>
+  </details>
   <table class="data">
     <thead>
       <tr>
         <th>Start</th>
         <th>End</th>
         <th class="num">Duration</th>
-        <th>Kind</th>
-        <th>Blame</th>
+        <th>Type</th>
+        <th>Likely cause</th>
         <th class="num">Max latency</th>
         <th>Recovery</th>
       </tr>

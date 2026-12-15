@@ -20,7 +20,7 @@
 
 <section class="panel" style="margin-top:16px;" aria-label="Path comparison">
   <div class="panel-header">
-    <h2>Path comparison (current vs hourly baseline)</h2>
+    <div><h2>Path comparison</h2><p>Current route and hourly baseline</p></div>
     <div class="panel-actions">
       <select class="input" id="pathTarget" aria-label="Target"></select>
       <span class="filter-label mono" id="pathUpdated">—</span>
@@ -29,8 +29,8 @@
   <div id="pathContainer"><div class="empty">—</div></div>
 </section>
 
-<section class="panel" style="margin-top:16px;" aria-label="Uptime ladder">
-  <div class="panel-header"><h2>Uptime ladder</h2></div>
+<section class="panel" style="margin-top:16px;" aria-label="Uptime by target">
+  <div class="panel-header"><h2>Uptime by target</h2></div>
   <div id="ladderHost"><div class="empty">Loading…</div></div>
 </section>
 {% endblock %}

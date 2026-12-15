@@ -1,56 +1,67 @@
+{% macro icon(key,extra='') %}<svg class="icon {{extra}}" aria-hidden="true"><use href="#i-{{key}}"/></svg>{% endmacro %}
 <!DOCTYPE html>
-<html lang="en" data-timezone="{{ timezone }}">
+<html lang="en" data-timezone="{{ timezone }}" data-interval="{{ interval }}">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>{% block title %}pinglog{% endblock %}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230a0c10'/%3E%3Ccircle cx='8' cy='8' r='2.5' fill='%234a8df0'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-<script defer src="/static/vendor/charts.js"></script>
-<script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}Pinglog{% endblock %}</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="/static/mark.svg">
+<script src="/static/js/theme.js"></script>
+<link rel="stylesheet" href="/static/css/app.css">
+{% if active_tab=='diagnostics' or outage_id is defined %}<script defer src="/static/vendor/charts.js"></script>{% endif %}
+<script defer src="/static/js/app.js"></script>
 {% block head %}{% endblock %}
 </head>
-<body data-names='{{ device_names|tojson }}'>
-<header class="topbar">
-  <div class="topbar-brand">
-    <span class="topbar-logo">pinglog</span>
-    <span class="topbar-sep" aria-hidden="true"></span>
-    <span class="topbar-title">{% block page_title %}{% endblock %}</span>
-  </div>
-
-  <nav class="topbar-tabs" aria-label="Primary">
-    {% for t in tabs %}
-      <a class="topbar-tab{% if t.active %} active{% endif %}" href="{{ t.href }}"{% if t.active %} aria-current="page"{% endif %}>{{ t.label }}</a>
+<body data-names='{{ device_names|tojson }}' data-view="{{ active_tab }}">
+{% include 'icons.html' %}
+<a class="skip" href="#content">Skip to content</a>
+<aside class="rail">
+  <a class="brand" href="/"><img src="/static/mark.svg" alt="" width="38" height="38">Pinglog</a>
+  <nav aria-label="Main">
+    {% for tab in tabs %}
+    {% if loop.index==1 %}<div class="section-label">Monitoring</div>{% elif loop.index==5 %}<div class="section-label">System</div>{% endif %}
+    <a class="destination" href="{{tab.href}}" aria-label="{{tab.label}}" {% if tab.active %}aria-current="page"{% endif %}>{{ icon(tab.key) }}<span>{{tab.label}}</span></a>
     {% endfor %}
   </nav>
-
-  <div class="topbar-right">
-    {% if active_tab != "settings" %}
-    <div class="range-picker" id="rangePicker" role="group" aria-label="Time range">
-      <button type="button" data-range="day">Day</button>
-      <button type="button" data-range="week">Week</button>
-      <button type="button" data-range="month">Month</button>
-      <button type="button" data-range="custom">Custom</button>
+  <div class="railFoot">
+    <div class="source">{{ icon('server') }}<div><strong>Collector</strong><small id="collectorText">Checking…</small></div><i id="collectorDot" class="dot"></i></div>
+    <div class="seg themes" role="group" aria-label="Appearance">
+    {% for key,caption in [('auto','Use system appearance'),('sun','Light appearance'),('moon','Dark appearance')] %}
+      <button data-theme-choice="{{key}}" title="{{caption}}" aria-label="{{caption}}">{{icon(key)}}</button>
+    {% endfor %}
     </div>
-    <div class="range-custom" id="rangeCustom">
-      <input type="date" id="rangeFrom" aria-label="From date">
-      <span>→</span>
-      <input type="date" id="rangeTo" aria-label="To date">
-      <button type="button" id="rangeApply">Apply</button>
-    </div>
-    {% endif %}
-    <span class="version-chip" title="{{ timezone }}: {{ now_iso }}">v{{ version }}</span>
   </div>
-</header>
-
-<main class="page {% block page_class %}{% endblock %}">
+</aside>
+<main id="content" class="page" tabindex="-1">
+  {% if outage_id is defined %}<a class="back" href="/outages">{{icon('left')}} Outages</a>{% endif %}
+  <header class="mast">
+    <div class="title"><h1>{% block page_title %}{% endblock %}</h1>
+      {% if active_tab in ('summary','live') %}<div class="connection"><i class="dot" id="linkDot"></i><span id="linkText">Checking probes…</span></div>
+      {% elif active_tab=='settings' %}<p>Changes take effect on the next measurement cycle.</p>
+      {% elif outage_id is defined %}<p id="outageDate"></p>
+      {% else %}<p class="dateRange"></p>{% endif %}
+    </div>
+    <div class="toolbar">
+      <button id="themeMobile" class="round mobile" aria-label="Change appearance">{{icon('moon')}}</button>
+      {% if active_tab not in ('settings','live') and outage_id is not defined %}
+      <div class="seg range" id="rangePicker" role="group" aria-label="Time range">
+        <button data-range="day">Day</button><button data-range="week">Week</button><button data-range="month">Month</button>
+        <button data-range="custom" aria-label="Choose dates" title="Choose dates">{{icon('calendar')}}</button>
+      </div>
+      {% endif %}
+      {% if active_tab in ('summary','outages') and outage_id is not defined %}
+      <details class="export"><summary class="round" aria-label="Export report" title="Export report">{{icon('share')}}</summary>
+        <div class="popover"><a id="exportPdf" download>{{icon('file')}}PDF report</a><a id="exportCsv" download>{{icon('table')}}Outages CSV</a></div>
+      </details>
+      {% elif active_tab=='live' %}<a class="round" href="/settings" aria-label="Manage targets">{{icon('settings')}}</a>{% endif %}
+    </div>
+  </header>
+  <div id="rangeCustom"><label>From <input type="date" id="rangeFrom"></label><label>Through <input type="date" id="rangeTo"></label><button class="btn btn-accent" id="rangeApply">Apply</button></div>
   <aside id="monitorStatus" role="status" hidden></aside>
   {% block content %}{% endblock %}
+  <footer class="footnote">{{icon('clock')}} {{timezone}} <span>·</span> {{interval}}s probe interval</footer>
 </main>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
+<div class="toast" id="toast" role="status"></div>
 {% block scripts %}{% endblock %}
 </body>
 </html>

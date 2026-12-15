@@ -29,15 +29,23 @@
 
   function renderHeader(d) {
     const o = d.outage || {};
-    setStat('duration', escapeHtml(fmtDuration(o.duration_s)),
-      `${fmtDate(o.start_ts)} → ${o.end_ts ? fmtDate(o.end_ts) : 'ongoing'}`);
+    setStat(
+      'duration',
+      escapeHtml(fmtDuration(o.duration_s)),
+      `${fmtDate(o.start_ts)} → ${o.end_ts ? fmtDate(o.end_ts) : 'ongoing'}`,
+    );
+    el('outageDate').textContent = fmtDate(o.start_ts);
     setStat('kind', kindChip(o.kind), o.sample_count != null ? `${o.sample_count} samples` : '');
-    setStat('blame', blameChip(o.blame),
-      o.affected_targets && o.affected_targets.length
-        ? `${o.affected_targets.length} targets affected`
-        : '');
-    setStat('maxlat', o.max_latency_ms == null ? '—' : escapeHtml(fmtMs(o.max_latency_ms)),
-      `Recovery: ${o.recovery_duration_s == null ? '—' : fmtDuration(o.recovery_duration_s)}`);
+    setStat(
+      'blame',
+      blameChip(o.blame),
+      o.affected_targets && o.affected_targets.length ? `${o.affected_targets.length} target${o.affected_targets.length===1?'':'s'} affected` : '',
+    );
+    setStat(
+      'maxlat',
+      o.max_latency_ms == null ? '—' : escapeHtml(fmtMs(o.max_latency_ms)),
+      `Recovery: ${o.recovery_duration_s == null ? '—' : fmtDuration(o.recovery_duration_s)}`,
+    );
 
     document.getElementById('likelyCause').textContent = d.likely_cause || '—';
   }
@@ -96,8 +104,14 @@
         c.fillRect(xs, top, xe - xs, bot - top);
         c.strokeStyle = 'rgba(240, 107, 107, 0.40)';
         c.lineWidth = 1;
-        c.beginPath(); c.moveTo(xs, top); c.lineTo(xs, bot); c.stroke();
-        c.beginPath(); c.moveTo(xe, top); c.lineTo(xe, bot); c.stroke();
+        c.beginPath();
+        c.moveTo(xs, top);
+        c.lineTo(xs, bot);
+        c.stroke();
+        c.beginPath();
+        c.moveTo(xe, top);
+        c.lineTo(xe, bot);
+        c.stroke();
         c.restore();
       },
     };
@@ -135,22 +149,43 @@
           x: {
             type: 'time',
             time: { tooltipFormat: 'yyyy-MM-dd HH:mm:ss' },
-            grid: { color: '#1c2128', drawTicks: false },
-            ticks: { color: '#8b95a4', maxRotation: 0 },
+            grid: {
+              color: () => getComputedStyle(document.documentElement).getPropertyValue('--line').trim(),
+              drawTicks: false,
+            },
+            ticks: {
+              color: () => getComputedStyle(document.documentElement).getPropertyValue('--label-2').trim(),
+              maxRotation: 0,
+            },
           },
           y: {
             type: 'logarithmic',
             min: 1,
-            grid: { color: '#1c2128', drawTicks: false },
+            grid: {
+              color: () => getComputedStyle(document.documentElement).getPropertyValue('--line').trim(),
+              drawTicks: false,
+            },
             ticks: {
-              color: '#8b95a4',
+              color: () => getComputedStyle(document.documentElement).getPropertyValue('--label-2').trim(),
               callback: (v) => v + ' ms',
             },
-            title: { display: true, text: 'latency (log)', color: '#8b95a4', font: { size: 11 } },
+            title: {
+              display: true,
+              text: 'latency (log)',
+              color: () => getComputedStyle(document.documentElement).getPropertyValue('--label-2').trim(),
+              font: { size: 11 },
+            },
           },
         },
         plugins: {
-          legend: { labels: { color: '#8b95a4', usePointStyle: true, pointStyle: 'line', boxWidth: 18 } },
+          legend: {
+            labels: {
+              color: () => getComputedStyle(document.documentElement).getPropertyValue('--label-2').trim(),
+              usePointStyle: true,
+              pointStyle: 'line',
+              boxWidth: 18,
+            },
+          },
           tooltip: {
             callbacks: {
               label: (ctx) => `${ctx.dataset.label}: ${ctx.raw.y == null ? 'FAIL' : fmtMs(ctx.raw.y)}`,
@@ -183,8 +218,11 @@
       const el = document.querySelector(`[data-p="${p}"]`);
       if (!el) continue;
       const c = counts[p];
-      if (c.tot === 0) { el.textContent = '—'; continue; }
-      const pct = c.ok / c.tot * 100;
+      if (c.tot === 0) {
+        el.textContent = '—';
+        continue;
+      }
+      const pct = (c.ok / c.tot) * 100;
       el.textContent = fmtPct(pct, 1);
       el.style.color = pct >= 99 ? 'var(--ok)' : pct >= 80 ? 'var(--warn)' : 'var(--bad)';
     }
@@ -239,19 +277,23 @@
   }
 
   function renderHops(hops, diff) {
-    if (!hops || hops.length === 0) return '<li class="muted"><span class="hop-num">—</span><span>no path</span></li>';
-    return hops.map((h) => {
-      const isDiff = diff && diff.has(h.hop);
-      const ip = h.ip || '*';
-      const rtts = Array.isArray(h.rtt) && h.rtt.length
-        ? (h.rtt.reduce((a, b) => a + b, 0) / h.rtt.length).toFixed(1) + ' ms'
-        : '—';
-      return `<li class="${isDiff ? 'divergent' : ''}">
+    if (!hops || hops.length === 0)
+      return '<li class="muted"><span class="hop-num">—</span><span>no path</span></li>';
+    return hops
+      .map((h) => {
+        const isDiff = diff && diff.has(h.hop);
+        const ip = h.ip || '*';
+        const rtts =
+          Array.isArray(h.rtt) && h.rtt.length
+            ? (h.rtt.reduce((a, b) => a + b, 0) / h.rtt.length).toFixed(1) + ' ms'
+            : '—';
+        return `<li class="${isDiff ? 'divergent' : ''}">
         <span class="hop-num">${escapeHtml(String(h.hop))}.</span>
         <span>${escapeHtml(ip)}</span>
         <span class="hop-rtt">${escapeHtml(rtts)}</span>
       </li>`;
-    }).join('');
+      })
+      .join('');
   }
 
   function renderIface(d) {
@@ -269,23 +311,42 @@
     ifaceChart = new Chart(ctx, {
       type: 'line',
       data: {
-        datasets: [{
-          label: 'errors + drops',
-          data,
-          borderColor: '#f4b942',
-          backgroundColor: 'rgba(244, 185, 66, 0.08)',
-          fill: true,
-          pointRadius: 1.5,
-          borderWidth: 1.5,
-          tension: 0.2,
-        }],
+        datasets: [
+          {
+            label: 'errors + drops',
+            data,
+            borderColor: '#f4b942',
+            backgroundColor: 'rgba(244, 185, 66, 0.08)',
+            fill: true,
+            pointRadius: 1.5,
+            borderWidth: 1.5,
+            tension: 0.2,
+          },
+        ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         scales: {
-          x: { type: 'time', grid: { color: '#1c2128' }, ticks: { color: '#8b95a4' } },
-          y: { beginAtZero: true, grid: { color: '#1c2128' }, ticks: { color: '#8b95a4', precision: 0 } },
+          x: {
+            type: 'time',
+            grid: {
+              color: () => getComputedStyle(document.documentElement).getPropertyValue('--line').trim(),
+            },
+            ticks: {
+              color: () => getComputedStyle(document.documentElement).getPropertyValue('--label-2').trim(),
+            },
+          },
+          y: {
+            beginAtZero: true,
+            grid: {
+              color: () => getComputedStyle(document.documentElement).getPropertyValue('--line').trim(),
+            },
+            ticks: {
+              color: () => getComputedStyle(document.documentElement).getPropertyValue('--label-2').trim(),
+              precision: 0,
+            },
+          },
         },
         plugins: {
           legend: { display: false },
