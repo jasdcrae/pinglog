@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Diagnostics · pinglog{% endblock %}
+{% block page_title %}Diagnostics{% endblock %}
+
+{% block content %}
+<section class="panel" aria-label="Latency histogram">
+  <div class="panel-header">
+    <h2>Latency histogram</h2>
+    <div class="panel-actions">
+      <select class="input" id="histTarget" aria-label="Target"></select>
+      <select class="input" id="histProto" aria-label="Probe type">
+        <option value="icmp">icmp</option>
+        <option value="dns">dns</option>
+        <option value="tcp">tcp</option>
+      </select>
+    </div>
+  </div>
+  <div class="chart-host"><canvas id="histChart"></canvas></div>
+</section>
+
+<section class="panel" style="margin-top:16px;" aria-label="Path comparison">
+  <div class="panel-header">
+    <h2>Path comparison (current vs hourly baseline)</h2>
+    <div class="panel-actions">
+      <select class="input" id="pathTarget" aria-label="Target"></select>
+      <span class="filter-label mono" id="pathUpdated">—</span>
+    </div>
+  </div>
+  <div id="pathContainer"><div class="empty">—</div></div>
+</section>
+
+<section class="panel" style="margin-top:16px;" aria-label="Uptime ladder">
+  <div class="panel-header"><h2>Uptime ladder</h2></div>
+  <div id="ladderHost"><div class="empty">Loading…</div></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/diagnostics.js') }}"></script>
+{% endblock %}

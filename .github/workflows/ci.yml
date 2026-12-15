@@ -1,0 +1,29 @@
+name: Test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 shellcheck
+          pip install --require-hashes -r web/requirements.txt -r dev.lock
+          ruff format --check .
+          ruff check .
+          shellcheck setup.sh
+          python -m pytest
+          python scripts/privacy.py
+          for script in web/static/js/*.js; do node --check "$script"; done
+      - name: Verify Docker install, persistent storage and restart
+        run: sh scripts/smoke.sh
+      - if: always()
+        run: docker compose down --volumes || true

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Outages · pinglog{% endblock %}
+{% block page_title %}Outages{% endblock %}
+
+{% block content %}
+<div class="panel panel-flush">
+  <div class="filter-bar">
+    <div class="filter-row">
+      <span class="filter-label">Kind</span>
+      <div class="filter-group" id="filterKind"></div>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">Blame</span>
+      <div class="filter-group" id="filterBlame"></div>
+    </div>
+    <div class="filter-row filter-meta">
+      <label class="toggle">
+        <input type="checkbox" id="showShortToggle">
+        <span>Show short events (&lt; 30s)</span>
+      </label>
+      <span id="outageCount" class="filter-label" aria-live="polite"></span>
+    </div>
+  </div>
+  <table class="data">
+    <thead>
+      <tr>
+        <th>Start</th>
+        <th>End</th>
+        <th class="num">Duration</th>
+        <th>Kind</th>
+        <th>Blame</th>
+        <th class="num">Max latency</th>
+        <th>Recovery</th>
+      </tr>
+    </thead>
+    <tbody id="outageBody"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/outages.js') }}"></script>
+{% endblock %}

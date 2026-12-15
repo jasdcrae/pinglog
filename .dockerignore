@@ -1,0 +1,14 @@
+**
+!pinglog_db.py
+!pinger/
+!pinger/*.py
+!web/
+!web/*.py
+!web/requirements.txt
+!web/static/
+!web/static/**
+!web/templates/
+!web/templates/**
+
+!scripts/
+!scripts/backup.py

@@ -1,0 +1,55 @@
+name: pinglog-community
+x-common: &common
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp:size=128m,mode=1777"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  volumes: ["history:/state"]
+  logging:
+    options: {max-size: "5m", max-file: "3"}
+
+x-env: &env
+  TZ: ${TZ:-UTC}
+  PINGLOG_DB: /state/db/pinglog.db
+  LAN_TARGETS: ${LAN_TARGETS-}
+  EDGE_TARGETS: ${EDGE_TARGETS-}
+  PUBLIC_TARGETS: ${PUBLIC_TARGETS:-1.1.1.1,8.8.8.8,9.9.9.9}
+  TAILSCALE_TARGETS: ${TAILSCALE_TARGETS-}
+  PROBE_INTERFACE: ${PROBE_INTERFACE-}
+  ICMP: ${ICMP:-on}
+  INTERVAL_S: ${INTERVAL_S:-10}
+  THRESHOLD_MS: ${THRESHOLD_MS:-500}
+
+services:
+  collector:
+    <<: *common
+    image: ${IMAGE_PREFIX:-pinglog-local}-collector:${VERSION:-local}
+    build: {context: ., dockerfile: pinger/Dockerfile}
+    network_mode: host
+    environment:
+      <<: *env
+      TCP_TARGETS: ${TCP_TARGETS-1.1.1.1:443,8.8.8.8:443}
+      DNS_RESOLVERS: ${DNS_RESOLVERS-1.1.1.1}
+      DNS_QUERY: ${DNS_QUERY:-example.org}
+      RETENTION_DAYS: ${RETENTION_DAYS:-90}
+  dashboard:
+    <<: *common
+    image: ${IMAGE_PREFIX:-pinglog-local}-dashboard:${VERSION:-local}
+    build: {context: ., dockerfile: web/Dockerfile}
+    depends_on: [collector]
+    ports: ["${WEB_BIND:-127.0.0.1}:${WEB_PORT:-32769}:3000"]
+    environment:
+      <<: *env
+      WEB_PASSWORD: ${WEB_PASSWORD:?Run setup.sh first}
+      NTFY_TOPIC: ${NTFY_TOPIC-}
+      NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/healthz',timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+volumes:
+  history: {}

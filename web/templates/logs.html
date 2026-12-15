@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Logs · pinglog{% endblock %}
+{% block page_title %}Logs{% endblock %}
+
+{% block content %}
+<div class="panel panel-flush">
+  <div class="filter-bar" style="padding: 12px 16px; border-bottom: 1px solid var(--border);">
+    <span class="filter-label">Kind</span>
+    <select class="input" id="logKind" aria-label="Event kind">
+      <option value="">All kinds</option>
+      <option value="OUTAGE_OPENED">OUTAGE_OPENED</option>
+      <option value="OUTAGE_CLOSED">OUTAGE_CLOSED</option>
+      <option value="DNS_SPIKE">DNS_SPIKE</option>
+      <option value="TCP_TIMEOUT">TCP_TIMEOUT</option>
+      <option value="NIC_ERROR_BURST">NIC_ERROR_BURST</option>
+      <option value="TRACEROUTE_FIRED">TRACEROUTE_FIRED</option>
+      <option value="NOTIFY_SENT">NOTIFY_SENT</option>
+      <option value="PROBE_FAILED">PROBE_FAILED</option>
+    </select>
+    <div style="margin-left:auto;">
+      <span id="logCount" class="filter-label" aria-live="polite"></span>
+    </div>
+  </div>
+  <div class="log-list" id="logList">
+    <div class="empty">Loading…</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/logs.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Live · pinglog{% endblock %}
+{% block page_title %}Live{% endblock %}
+
+{% block content %}
+<div class="grid grid-live" id="liveGrid">
+  <div class="empty">Loading…</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/live.js') }}"></script>
+{% endblock %}

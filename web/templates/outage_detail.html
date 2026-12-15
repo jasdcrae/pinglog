@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Outage #{{ outage_id }} · pinglog{% endblock %}
+{% block page_title %}Outage #{{ outage_id }}{% endblock %}
+
+{% block head %}
+<meta name="outage-id" content="{{ outage_id }}">
+{% endblock %}
+
+{% block content %}
+<section class="panel" aria-label="Outage summary">
+  <div class="grid grid-stats-4" id="outageStats">
+    <div class="stat-card"><div class="stat-label">Duration</div><div class="stat-value" data-k="duration">—</div><div class="stat-sub" data-k="duration_sub">&nbsp;</div></div>
+    <div class="stat-card"><div class="stat-label">Kind</div><div class="stat-value" data-k="kind" style="font-size:18px">—</div><div class="stat-sub" data-k="kind_sub">&nbsp;</div></div>
+    <div class="stat-card"><div class="stat-label">Blame</div><div class="stat-value" data-k="blame" style="font-size:18px">—</div><div class="stat-sub" data-k="blame_sub">&nbsp;</div></div>
+    <div class="stat-card"><div class="stat-label">Max latency</div><div class="stat-value" data-k="maxlat">—</div><div class="stat-sub" data-k="recovery_sub">&nbsp;</div></div>
+  </div>
+</section>
+
+<section class="callout" style="margin-top:16px;" aria-label="Likely cause">
+  <div class="callout-label">Likely cause</div>
+  <div class="callout-body" id="likelyCause">—</div>
+</section>
+
+<section class="panel" style="margin-top:16px;" aria-label="Latency around outage">
+  <div class="panel-header"><h2>Latency (±30 min)</h2></div>
+  <div class="chart-host"><canvas id="latencyChart"></canvas></div>
+</section>
+
+<section class="panel" style="margin-top:16px;" aria-label="Per-protocol breakdown">
+  <div class="panel-header"><h2>Per-protocol breakdown</h2></div>
+  <div class="grid grid-3" id="protoStats">
+    <div class="stat-mini"><div class="label">ICMP success</div><div class="value" data-p="icmp">—</div></div>
+    <div class="stat-mini"><div class="label">DNS success</div><div class="value" data-p="dns">—</div></div>
+    <div class="stat-mini"><div class="label">TCP success</div><div class="value" data-p="tcp">—</div></div>
+  </div>
+</section>
+
+<section class="panel" style="margin-top:16px;" aria-label="Path comparison">
+  <div class="panel-header"><h2>Path comparison</h2></div>
+  <div id="pathCompare"><div class="empty">—</div></div>
+</section>
+
+<section class="panel" style="margin-top:16px;" aria-label="Interface counters">
+  <div class="panel-header"><h2>Interface counters (errors + drops)</h2></div>
+  <div class="chart-host short"><canvas id="ifaceChart"></canvas></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/outage_detail.js') }}"></script>
+{% endblock %}

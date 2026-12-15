@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Summary · pinglog{% endblock %}
+{% block page_title %}Summary{% endblock %}
+
+{% block content %}
+<section aria-label="Headline stats">
+  <div class="grid grid-stats-4" id="summaryStats">
+    <div class="stat-card"><div class="stat-label">Uptime</div><div class="stat-value" data-k="uptime">—</div><div class="stat-sub" data-k="uptime_sub">&nbsp;</div></div>
+    <div class="stat-card"><div class="stat-label">Total outage time</div><div class="stat-value" data-k="total">—</div><div class="stat-sub" data-k="total_sub">&nbsp;</div></div>
+    <div class="stat-card"><div class="stat-label">Outage count</div><div class="stat-value" data-k="count">—</div><div class="stat-sub" data-k="count_sub">&nbsp;</div></div>
+    <div class="stat-card"><div class="stat-label">Worst outage</div><div class="stat-value" data-k="worst">—</div><div class="stat-sub" data-k="worst_sub">&nbsp;</div></div>
+  </div>
+</section>
+
+<section class="panel" style="margin-top:16px;" aria-label="Timeline">
+  <div class="panel-header">
+    <h2>Timeline</h2>
+    <div class="panel-actions">
+      <a class="btn" id="exportCsv" href="#" download>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10"/></svg>
+        CSV
+      </a>
+      <a class="btn" id="exportPdf" href="#" download>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10"/></svg>
+        PDF
+      </a>
+    </div>
+  </div>
+  <div class="timeline-strip" id="timelineStrip" role="img" aria-label="Outage timeline">
+    <div class="timeline-empty" id="timelineEmpty">Loading…</div>
+  </div>
+  <div class="timeline-axis" id="timelineAxis"></div>
+</section>
+
+<section class="grid grid-2" style="margin-top:16px;">
+  <div class="panel">
+    <div class="panel-header"><h2>By kind</h2></div>
+    <table class="data">
+      <thead><tr><th>Kind</th><th class="num">Count</th><th class="num">% of outage time</th></tr></thead>
+      <tbody id="byKindBody"><tr><td colspan="3" class="muted">—</td></tr></tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <div class="panel-header"><h2>By blame</h2></div>
+    <table class="data">
+      <thead><tr><th>Blame</th><th class="num">Count</th></tr></thead>
+      <tbody id="byBlameBody"><tr><td colspan="2" class="muted">—</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<p class="foot-note">Probe cycle: {{ interval }}s target. All times {{ timezone }}.</p>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='js/summary.js') }}"></script>
+{% endblock %}
