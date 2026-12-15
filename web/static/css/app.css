@@ -792,7 +792,21 @@ details[open] > summary .icon:last-child:not(:only-child),
 
 /* Investigation tools and preferences */
 #probes {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  --probe-min-width: 290px;
+  grid-template-columns: repeat(var(--probe-tracks, 2), minmax(0, 220px));
+  justify-content: center;
+  grid-auto-rows: 1fr;
+}
+#probes > .empty {
+  grid-column: 1 / -1;
+}
+.probeCard {
+  grid-column-end: span 2;
+  display: flex;
+  flex-direction: column;
+}
+.probeCard .reading {
+  margin-top: auto;
 }
 .probeCard .item {
   min-height: 44px;
