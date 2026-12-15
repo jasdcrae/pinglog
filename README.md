@@ -43,7 +43,11 @@ To monitor a Pi-hole over Tailscale, enter its reachable IPv4 address under **In
 - **Outages** groups at least three bad measurement cycles. A recovery grace period avoids splitting one event at a brief improvement.
 - **Diagnostics** compares routes and latency distributions. **Logs** records transitions.
 
-![Synthetic latency and incident detail](docs/screenshots/detail.png)
+### Example of a LAN failure
+
+In this simulation, the default gateway and all four external targets stop responding at 12:15. The red band marks four minutes with no replies. All five targets return to their usual latency on the next check, with no gradual slowdown or recovery. Because the gateway also failed to respond, the local network is the first place to investigate.
+
+![Simulated LAN failure with a single four-minute gap across all five latency traces and zero successful ICMP, DNS or TCP checks](docs/screenshots/detail.png)
 
 An incident label is an inference. A failed ping alone cannot prove that a provider caused an outage. Without a calibrated gateway and edge, attribution is deliberately conservative. All examples above use synthetic data.
 
