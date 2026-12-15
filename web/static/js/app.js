@@ -302,7 +302,7 @@ async function monitorStatus() {
   try {
     const data = await (await fetch('/api/monitor')).json();
     box.textContent = !data.healthy ? 'Waiting for fresh measurements. Check the collector if this persists.' :
-      (data.icmp ? '' : 'ICMP disabled. Monitoring TCP and DNS. ') +
+      (data.icmp ? '' : 'ICMP disabled. Ping targets are inactive. ') +
       (data.unverified.length ? 'Excluded until first success: ' + data.unverified.join(', ') : '');
   } catch {
     box.textContent = 'Dashboard connection lost. Refresh to reconnect.';
@@ -311,3 +311,9 @@ async function monitorStatus() {
 }
 monitorStatus();
 setInterval(monitorStatus,30000);
+
+const namesByAddress = JSON.parse(document.body.dataset.names || '{}');
+window.targetLabel = function (target) {
+  const name = namesByAddress[target.split(':')[0]];
+  return name ? name + ' · ' + target : target;
+};

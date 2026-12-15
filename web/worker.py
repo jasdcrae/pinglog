@@ -15,6 +15,7 @@ import json
 import sys
 import threading
 
+import monitoring
 import pinglog_db as db
 
 from . import analysis, notify
@@ -108,7 +109,13 @@ def reconcile_once(
 
     latest = int(db.get_meta(conn, "cycle", "0"))
     rows = db.fetch_samples(conn, since_ts=look_from, until_ts=min(now, latest))
-    samples = [_sample_from_row(r) for r in db.calibrated(conn, rows)]
+    # Local devices, VPN peers and independent DNS never determine ISP health.
+    samples = [
+        _sample_from_row(r)
+        for r in db.calibrated(conn, rows)
+        if r["target"].partition(":")[0] in external_targets
+        or (r["probe_type"] == "icmp" and r["target"] in lan_targets)
+    ]
 
     detected = analysis.classify_window(
         samples,
@@ -290,19 +297,11 @@ class Worker:
         self,
         db_path: str,
         *,
-        lan_targets: set[str],
-        edge_targets: set[str],
-        external_targets: set[str],
-        tailscale_targets: set[str],
         threshold_ms: float,
         tick_s: int = DEFAULT_TICK_S,
         notify_enabled: bool = True,
     ):
         self.db_path = db_path
-        self.lan_targets = lan_targets
-        self.edge_targets = edge_targets
-        self.external_targets = external_targets
-        self.tailscale_targets = tailscale_targets
         self.threshold_ms = threshold_ms
         self.tick_s = tick_s
         self.notify_enabled = notify_enabled
@@ -313,12 +312,13 @@ class Worker:
         conn = db.connect(self.db_path)
         while not self._stop.is_set():
             try:
+                targets = monitoring.targets(monitoring.active(conn)["values"])
                 reconcile_once(
                     conn,
-                    lan_targets=self.lan_targets,
-                    edge_targets=self.edge_targets,
-                    external_targets=self.external_targets,
-                    tailscale_targets=self.tailscale_targets,
+                    lan_targets=targets["lan"],
+                    edge_targets=targets["edge"],
+                    external_targets=targets["external"],
+                    tailscale_targets=targets["tailscale"],
                     threshold_ms=self.threshold_ms,
                     notify_enabled=self.notify_enabled,
                 )
@@ -342,26 +342,7 @@ class Worker:
             self._thread.join(timeout=timeout)
 
 
-def start_worker(
-    db_path: str,
-    *,
-    lan_targets: set[str],
-    edge_targets: set[str],
-    external_targets: set[str],
-    tailscale_targets: set[str],
-    threshold_ms: float,
-    tick_s: int = DEFAULT_TICK_S,
-    notify_enabled: bool = True,
-) -> Worker:
-    w = Worker(
-        db_path,
-        lan_targets=lan_targets,
-        edge_targets=edge_targets,
-        external_targets=external_targets,
-        tailscale_targets=tailscale_targets,
-        threshold_ms=threshold_ms,
-        tick_s=tick_s,
-        notify_enabled=notify_enabled,
-    )
-    w.start()
-    return w
+def start_worker(db_path: str, *, threshold_ms: float) -> Worker:
+    worker = Worker(db_path, threshold_ms=threshold_ms)
+    worker.start()
+    return worker

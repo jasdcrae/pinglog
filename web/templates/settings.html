@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Settings · pinglog{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+<form id="settingsForm" class="settings" autocomplete="off">
+  <header>
+    <h1>Monitoring targets</h1>
+    <p>Use IPv4 addresses. Changes take effect on the next measurement cycle.</p>
+  </header>
+  <fieldset id="editor" disabled>
+    <div id="targetGroups"></div>
+    <section class="panel">
+      <h2>Device names</h2>
+      <p>Give each address one optional name across all its probes.</p>
+      <div id="deviceNames"></div>
+    </section>
+  </fieldset>
+  <footer>
+    <span role="status" id="settingsStatus">Loading settings…</span>
+    <button class="btn" type="button" id="discard" disabled>Discard</button>
+    <button class="btn btn-accent" id="saveSettings" disabled>Save changes</button>
+  </footer>
+</form>
+{% endblock %}
+{% block scripts %}<script defer src="/static/js/settings.js"></script>{% endblock %}

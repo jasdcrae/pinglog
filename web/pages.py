@@ -30,6 +30,7 @@ TABS = [
     {"key": "outages", "label": "Outages", "href": "/outages"},
     {"key": "diagnostics", "label": "Diagnostics", "href": "/diagnostics"},
     {"key": "logs", "label": "Logs", "href": "/logs"},
+    {"key": "settings", "label": "Settings", "href": "/settings"},
 ]
 
 
@@ -88,3 +89,8 @@ def diagnostics():
 @pages_bp.route("/logs")
 def logs():
     return _render_or_json("logs.html", _ctx("logs"))
+
+
+@pages_bp.route("/settings")
+def settings():
+    return render_template("settings.html", **_ctx("settings"))

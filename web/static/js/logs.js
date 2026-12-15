@@ -30,7 +30,7 @@
 
     host.innerHTML = events.map((e) => {
       const detailStr = e.detail == null ? '' : prettyJson(e.detail);
-      const target = e.target ? escapeHtml(e.target) : '<span class="muted">—</span>';
+      const target = e.target ? escapeHtml(targetLabel(e.target)) : '<span class="muted">—</span>';
       return `
         <div class="log-row">
           <span class="log-ts">${escapeHtml(fmtDate(e.ts))}</span>

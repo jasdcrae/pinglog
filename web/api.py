@@ -9,12 +9,16 @@ the worker's job.
 from __future__ import annotations
 
 import json
+import os
+import secrets
 import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime
 from typing import Any
 
 from flask import Blueprint, Response, abort, current_app, jsonify, request
 
+import monitoring
 import pinglog_db as db
 
 from . import analysis, exports
@@ -56,16 +60,6 @@ def _resolve_range(args) -> tuple[int, int, str]:
         return max(0, min(to_ts - 1, max(from_ts, to_ts - 31 * 86400))), to_ts, rng
     seconds = {"day": 86400, "week": 7 * 86400, "month": 30 * 86400}[rng]
     return now - seconds, now, rng
-
-
-def _targets() -> dict[str, set[str]]:
-    cfg = current_app.config
-    return {
-        "lan": cfg["LAN_TARGETS"],
-        "edge": cfg["EDGE_TARGETS"],
-        "external": cfg["EXTERNAL_TARGETS"],
-        "tailscale": cfg["TAILSCALE_TARGETS"],
-    }
 
 
 def _row_outage_to_dict(r: sqlite3.Row, *, include_notes: bool = False) -> dict:
@@ -166,8 +160,13 @@ def live():
         for r in rows:
             grouped.setdefault((r["target"], r["probe_type"]), []).append(r)
 
+        snapshot = monitoring.active(conn)
+        values = snapshot["values"]
+        active_roles = monitoring.roles(values, os.getenv("ICMP", "on") == "on")
         out_targets = []
         for (target, probe_type), samples in sorted(grouped.items()):
+            if (probe_type, target) not in active_roles:
+                continue
             samples.sort(key=lambda x: x["ts"])
             last = samples[-1]
             recent = samples[-60:]
@@ -176,6 +175,8 @@ def live():
                     "target": target,
                     "probe_type": probe_type,
                     "last_status": last["status"],
+                    "name": values["names"].get(target.partition(":")[0], ""),
+                    "role": active_roles[probe_type, target],
                     "last_avg_ms": last["avg_ms"],
                     "last_loss_pct": last["loss_pct"],
                     "last_ts": int(last["ts"]),
@@ -303,7 +304,7 @@ def outage_detail(outage_id: int):
         cause = row["notes"]
         if not cause:
             # recompute from current data
-            t = _targets()
+            t = monitoring.targets(monitoring.active(conn)["values"])
             tmp = analysis.Outage(
                 start_ts=start_ts,
                 end_ts=row["end_ts"],
@@ -563,3 +564,40 @@ def export_report_pdf():
         )
     finally:
         conn.close()
+
+
+@api_bp.get("/settings")
+def get_settings():
+    with closing(_conn()) as conn:
+        snap = monitoring.active(conn)
+        return {
+            "values": snap["values"],
+            "revision": snap["revision"],
+            "icmp": os.getenv("ICMP", "on") == "on",
+            "applied": db.get_meta(conn, "applied_revision") == snap["revision"],
+        }
+
+
+@api_bp.put("/settings")
+def put_settings():
+    if request.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin" or not request.headers.get(
+        "X-Pinglog-Revision"
+    ):
+        abort(403)
+    if not request.is_json:
+        abort(415)
+    if request.content_length is None or request.content_length > 16384:
+        abort(413)
+    try:
+        values = monitoring.validate(request.get_json(), os.getenv("ICMP", "on") == "on")
+    except ValueError as exc:
+        return {"error": str(exc)}, 400
+    with closing(db.connect(current_app.config["DB_PATH"])) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        snap = monitoring.active(conn)
+        if request.headers["X-Pinglog-Revision"] != snap["revision"]:
+            return {"error": "Settings changed in another session. Reload before editing."}, 409
+        snap.update(values=values, revision=secrets.token_hex(16))
+        db.set_meta(conn, monitoring.KEY, json.dumps(snap))
+        conn.commit()
+        return {"values": values, "revision": snap["revision"], "applied": False}

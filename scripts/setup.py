@@ -18,6 +18,10 @@ from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import monitoring  # noqa: E402
+from scripts.wizard import wizard, yes  # noqa: E402
+
 
 def command(*args):
     return subprocess.check_output(args, text=True).strip()
@@ -74,39 +78,11 @@ def configure(env, detected):
         raise ValueError("Use loopback or a specific private IPv4 address")
     if not env["PUBLIC_TARGETS"]:
         raise ValueError("Provide at least one public target")
-    groups = {}
-    for k in (
-        "LAN_TARGETS",
-        "EDGE_TARGETS",
-        "PUBLIC_TARGETS",
-        "TAILSCALE_TARGETS",
-        "DNS_RESOLVERS",
-        "TCP_TARGETS",
-    ):
-        values = env[k].split(",") if env[k] else []
-        if len(set(values)) != len(values) or len(values) > (3 if k == "PUBLIC_TARGETS" else 2):
-            raise ValueError(f"Too many or duplicate entries in {k}")
-        groups[k] = set()
-        for value in values:
-            addr, sep, port = value.partition(":")
-            if k == "TCP_TARGETS":
-                if not sep or not 1 <= int(port) <= 65535:
-                    raise ValueError("TCP entries require IPv4:port")
-            elif sep:
-                raise ValueError(f"Expected IPv4 addresses for {k}")
-            ip = ipaddress.IPv4Address(addr)
-            if ip.is_multicast or ip.is_unspecified or ip.is_reserved:
-                raise ValueError(f"Invalid target in {k}")
-            groups[k].add(addr)
-    seen = set()
-    for k in ("LAN_TARGETS", "EDGE_TARGETS", "PUBLIC_TARGETS", "TAILSCALE_TARGETS"):
-        if seen & groups[k]:
-            raise ValueError("Each ICMP target must belong to only one group")
-        seen.update(groups[k])
-    if not (groups["TCP_TARGETS"] | groups["DNS_RESOLVERS"]) <= groups["PUBLIC_TARGETS"]:
-        raise ValueError("Use hosts from PUBLIC_TARGETS for DNS and TCP checks")
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]{0,251}", env["DNS_QUERY"]):
-        raise ValueError("Invalid DNS_QUERY")
+    values = monitoring.validate(monitoring.from_env(env), env.get("ICMP") != "off")
+    for key in monitoring.DEFAULTS:
+        env[key] = values[key]
+    if any(not re.fullmatch(r"[a-zA-Z0-9._:/,+@-]*", v) for v in env.values()):
+        raise ValueError("Invalid characters in configuration. Use the wizard for friendly names.")
     if env["NTFY_TOPIC"] and (
         not env["NTFY_URL"].startswith("https://")
         or not re.fullmatch("[A-Za-z0-9_-]{16,64}", env["NTFY_TOPIC"])
@@ -169,6 +145,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--configure-only", action="store_true")
     parser.add_argument("--lan", help="Bind to a private LAN address. Use only on trusted networks.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--wizard", action="store_true", help="Review network targets and access interactively")
+    mode.add_argument(
+        "--non-interactive", action="store_true", help="Use saved or automatic defaults (default)"
+    )
     args = parser.parse_args()
     path = Path(".env")
     env = parse(Path(".env.example"))
@@ -179,7 +160,10 @@ def main():
         env.update(overrides)
     if args.lan:
         env["WEB_BIND"] = args.lan
-    env = configure(env, detect())
+    detected = detect()
+    if args.wizard:
+        env = wizard(env, detected)
+    env = configure(env, detected)
     iface = env["PROBE_INTERFACE"]
     if iface and not Path("/sys/class/net", iface).is_dir():
         raise ValueError("Unknown interface. Update PROBE_INTERFACE")
@@ -194,6 +178,10 @@ def main():
         print("ICMP disabled. Monitoring TCP and DNS without changing host permissions.")
     elif not low <= 10001 <= high:
         raise ValueError("Host blocks unprivileged ping. Set ICMP=auto")
+    if args.wizard:
+        if not yes("Save configuration?" if args.configure_only else "Save and start Pinglog?", True):
+            print("Cancelled. No changes saved.")
+            return
     if not args.configure_only:
         command("docker", "compose", "version")
         command("docker", "info", "--format", "{{.ServerVersion}}")
@@ -220,5 +208,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except (EOFError, KeyboardInterrupt):
+        sys.exit("Setup interrupted")
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
         sys.exit(f"Setup failed. {exc}")

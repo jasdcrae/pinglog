@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends tzdata libpango
 WORKDIR /app
 COPY web/requirements.txt .
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt
-COPY pinglog_db.py .
+COPY pinglog_db.py monitoring.py ./
 COPY scripts/backup.py /app/backup.py
 COPY web/*.py web/
 COPY web/static web/static

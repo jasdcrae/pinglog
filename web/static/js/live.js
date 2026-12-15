@@ -20,7 +20,8 @@
     const grid = document.getElementById('liveGrid');
     const targets = data.targets || [];
     if (targets.length === 0) {
-      grid.innerHTML = '<div class="empty">No active probes.</div>';
+      firstRender = true;
+      grid.innerHTML = '<div class="empty">Waiting for active measurements.</div>';
       return;
     }
     if (firstRender) grid.innerHTML = '';
@@ -58,7 +59,9 @@
 
     card.innerHTML = `
       <div class="live-card-head">
-        <div class="live-card-target">${escapeHtml(t.target)}</div>
+        <div class="live-card-target">${escapeHtml(t.name || t.target)}
+          <span class="device-address">${escapeHtml(t.role)}${t.name ? ' · ' + escapeHtml(t.target) : ''}</span>
+        </div>
         ${probeChip(t.probe_type)}
       </div>
       <div>

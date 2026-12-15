@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends iputils-ping li
     && rm -rf /var/lib/apt/lists/* \
     && install -d -o 10001 -g 10001 -m 0700 /state/db
 WORKDIR /app
-COPY pinglog_db.py .
+COPY pinglog_db.py monitoring.py ./
 COPY pinger/*.py pinger/
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 USER 10001:10001

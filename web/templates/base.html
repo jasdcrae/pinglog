@@ -11,7 +11,7 @@
 <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% block head %}{% endblock %}
 </head>
-<body>
+<body data-names='{{ device_names|tojson }}'>
 <header class="topbar">
   <div class="topbar-brand">
     <span class="topbar-logo">pinglog</span>
@@ -26,6 +26,7 @@
   </nav>
 
   <div class="topbar-right">
+    {% if active_tab != "settings" %}
     <div class="range-picker" id="rangePicker" role="group" aria-label="Time range">
       <button type="button" data-range="day">Day</button>
       <button type="button" data-range="week">Week</button>
@@ -38,6 +39,7 @@
       <input type="date" id="rangeTo" aria-label="To date">
       <button type="button" id="rangeApply">Apply</button>
     </div>
+    {% endif %}
     <span class="version-chip" title="{{ timezone }}: {{ now_iso }}">v{{ version }}</span>
   </div>
 </header>

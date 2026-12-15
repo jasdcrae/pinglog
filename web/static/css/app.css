@@ -846,3 +846,31 @@ table.data .row-divergent {
 .toast.severity-ok   { border-left-color: var(--ok); }
 
 #monitorStatus {padding: 12px 16px; border-left: 3px solid #efb25c; background: #302619; color: #ffda98; margin-bottom: 16px; overflow-wrap:anywhere;}
+
+.settings { max-width:860px; margin:auto }
+.settings h1 { font-size:22px; margin:0 }
+.settings h2 { font-size:16px; margin:0 }
+.settings p { color:var(--text-muted); line-height:1.55; margin:6px 0 16px }
+.settings fieldset { margin:0; border:0; min-width:0; padding:0 }
+.settings section { padding:20px; margin-bottom:16px }
+.settings label { display:grid; grid-template-columns: minmax(150px,30%) 1fr; align-items:center; gap:8px; margin-top:10px; font-size:14px }
+.settings input { min-width:0; padding:10px 12px; font:13px var(--font-mono); color:var(--text); background:var(--bg-base); border:1px solid var(--border-strong); border-radius:6px }
+.settings input:focus-visible { outline:2px solid var(--accent) }
+.settings footer { display:flex; gap:10px; align-items:center; position:sticky; bottom:0; padding:14px 0; background:var(--bg-base); border-top:1px solid var(--border-strong) }
+.settings footer span { margin-right:auto; color:var(--text-muted); font-size:13px }
+.settings footer .problem { color:var(--bad) }
+.settings :disabled.btn { opacity:.55; cursor:default }
+.device-address { display:block; font-size:12px; color:var(--text-muted); overflow-wrap:anywhere }
+.live-card-target { min-width:0; overflow-wrap:anywhere; white-space:normal }
+@media (max-width:760px) {
+  .settings label { grid-template-columns:1fr; margin-top:16px }
+  .settings footer { flex-wrap:wrap }
+  .settings footer span { width:100% }
+  .topbar { flex-wrap:wrap; height:auto; gap:6px; padding:10px 12px }
+  .topbar-tabs { order:3; flex-basis:100%; margin-left:0 }
+  .topbar-title,.version-chip { display:none }
+  .range-picker button { padding:4px 6px; min-width:0 }
+}
+
+.settings input {scroll-margin-block:150px}
+.settings input::placeholder {color:var(--text-muted)}

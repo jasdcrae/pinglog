@@ -14,16 +14,12 @@ from contextlib import closing
 
 from flask import Flask, Response, request
 
+import monitoring
 import pinglog_db
 
 from .api import api_bp
 from .pages import pages_bp
 from .worker import Worker, start_worker
-
-
-def _envset(name: str, default: str) -> set[str]:
-    raw = os.environ.get(name, default)
-    return {t.strip() for t in raw.split(",") if t.strip()}
 
 
 def create_app(config: dict | None = None) -> Flask:
@@ -36,22 +32,12 @@ def create_app(config: dict | None = None) -> Flask:
     # ---- configuration -----------------------------------------------------
     db_path = os.environ.get("PINGLOG_DB", "/data/pinglog.db")
     threshold_ms = float(os.environ.get("THRESHOLD_MS", "500"))
-    lan = _envset("LAN_TARGETS", "")
-    edge = _envset("EDGE_TARGETS", "")
-    public = _envset("PUBLIC_TARGETS", "1.1.1.1,8.8.8.8,9.9.9.9")
-    tailscale = _envset("TAILSCALE_TARGETS", "")
-    external = (edge | public) - tailscale
     default_iface = os.environ.get("PROBE_INTERFACE", "")
 
     app.config.update(
         {
             "DB_PATH": db_path,
             "THRESHOLD_MS": threshold_ms,
-            "LAN_TARGETS": lan,
-            "EDGE_TARGETS": edge,
-            "PUBLIC_TARGETS": public,
-            "TAILSCALE_TARGETS": tailscale,
-            "EXTERNAL_TARGETS": external,
             "DEFAULT_IFACE": default_iface,
         }
     )
@@ -75,6 +61,11 @@ def create_app(config: dict | None = None) -> Flask:
         ):
             return Response("Sign in to Pinglog", 401, {"WWW-Authenticate": 'Basic realm="Pinglog"'})
         return None
+
+    @app.context_processor
+    def device_labels():
+        with closing(pinglog_db.connect(app.config["DB_PATH"], read_only=True)) as conn:
+            return {"device_names": monitoring.active(conn)["values"]["names"]}
 
     @app.after_request
     def protect(response):
@@ -102,10 +93,6 @@ def create_app(config: dict | None = None) -> Flask:
     if not app.config.get("TESTING") and not app.config.get("DISABLE_WORKER"):
         worker: Worker = start_worker(
             app.config["DB_PATH"],
-            lan_targets=app.config["LAN_TARGETS"],
-            edge_targets=app.config["EDGE_TARGETS"],
-            external_targets=app.config["EXTERNAL_TARGETS"],
-            tailscale_targets=app.config["TAILSCALE_TARGETS"],
             threshold_ms=app.config["THRESHOLD_MS"],
         )
         app.config["WORKER"] = worker

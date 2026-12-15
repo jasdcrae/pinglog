@@ -12,11 +12,18 @@ x-common: &common
 x-env: &env
   TZ: ${TZ:-UTC}
   PINGLOG_DB: /state/db/pinglog.db
+  LOCAL_TARGETS: ${LOCAL_TARGETS-}
+  PRIVATE_DNS: ${PRIVATE_DNS-}
+  DEVICE_NAMES: ${DEVICE_NAMES-}
+  TARGET_SEED: ${TARGET_SEED-}
   LAN_TARGETS: ${LAN_TARGETS-}
   EDGE_TARGETS: ${EDGE_TARGETS-}
   PUBLIC_TARGETS: ${PUBLIC_TARGETS:-1.1.1.1,8.8.8.8,9.9.9.9}
   TAILSCALE_TARGETS: ${TAILSCALE_TARGETS-}
   PROBE_INTERFACE: ${PROBE_INTERFACE-}
+  TCP_TARGETS: ${TCP_TARGETS-1.1.1.1:443,8.8.8.8:443}
+  DNS_RESOLVERS: ${DNS_RESOLVERS-1.1.1.1}
+  DNS_QUERY: ${DNS_QUERY:-example.org}
   ICMP: ${ICMP:-on}
   INTERVAL_S: ${INTERVAL_S:-10}
   THRESHOLD_MS: ${THRESHOLD_MS:-500}
@@ -29,9 +36,6 @@ services:
     network_mode: host
     environment:
       <<: *env
-      TCP_TARGETS: ${TCP_TARGETS-1.1.1.1:443,8.8.8.8:443}
-      DNS_RESOLVERS: ${DNS_RESOLVERS-1.1.1.1}
-      DNS_QUERY: ${DNS_QUERY:-example.org}
       RETENTION_DAYS: ${RETENTION_DAYS:-90}
   dashboard:
     <<: *common

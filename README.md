@@ -16,6 +16,8 @@ Use a native Linux host with Python 3.10+, iproute2, timezone data, Docker Engin
 sh setup.sh
 ```
 
+For guided setup, run `sh setup.sh --wizard` instead. Press Enter to accept each default. The wizard can suggest local DNS resolvers and an optional ISP hop, name devices, add LAN and VPN checks, and configure alerts and dashboard access. For scripts, use `sh setup.sh --non-interactive`.
+
 The installer detects the default IPv4 route and timezone, creates a private .env file, builds both images and checks for recent measurements. No router login, cloud account or port forwarding is required. The initial build requires internet access.
 
 Sign in as **pinglog** with the generated WEB_PASSWORD in .env. Keep that file private. The default address is **http://127.0.0.1:32769** on the server.
@@ -27,6 +29,12 @@ ssh -N -L 32769:127.0.0.1:32769 user@server
 ```
 
 Keep the tunnel open and visit [the dashboard](http://127.0.0.1:32769) on your computer. See [installation and updates](docs/installation.md) for private LAN access, backups and recovery.
+
+## Change monitoring targets
+
+Open **Settings** to edit addresses, DNS checks and device names. Save once and wait for the next collection cycle. Existing measurements stay in the database.
+
+To monitor a Pi-hole over Tailscale, enter its reachable IPv4 address under **Independent DNS**. To also ping the device, enter the same address under **VPN or Tailscale**. Give the address a name such as Pi-hole. Live reports each probe separately. A failure of either private check cannot trigger an internet incident. Ping requires ICMP support on the host.
 
 ## Read the results
 

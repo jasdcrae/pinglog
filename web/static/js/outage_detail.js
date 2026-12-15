@@ -56,7 +56,7 @@
       const color = PINGLOG_COLORS.target[i % PINGLOG_COLORS.target.length];
       i++;
       datasets.push({
-        label: target,
+        label: targetLabel(target),
         data: icmp.map((s) => ({
           x: s.ts * 1000,
           y: s.status === 'FAIL' || s.avg_ms == null ? null : Math.max(1, s.avg_ms),
@@ -210,7 +210,7 @@
       const diff = diffHops(bl, curHops);
       parts.push(`
         <div style="margin-bottom: 16px;">
-          <h3 style="margin:0 0 8px; font-size:12px; font-family:var(--font-mono); color:var(--text);">${escapeHtml(target)}</h3>
+          <h3 style="margin:0 0 8px; font-size:12px; font-family:var(--font-mono); color:var(--text);">${escapeHtml(targetLabel(target))}</h3>
           <div class="path-compare">
             <div>
               <h3>Baseline</h3>

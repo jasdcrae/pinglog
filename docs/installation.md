@@ -41,3 +41,11 @@ sh setup.sh
 ```
 
 Replace the example filename. Restore verifies SQLite integrity and refuses to overwrite an existing database. To uninstall, use `docker compose down`. The named volume and .env remain for recovery.
+
+## Guided setup
+
+Run `sh setup.sh --wizard --configure-only` to preview and save the guided configuration without starting services. Omit --configure-only for a full install. Enter accepts a default, a dash clears an optional field, and declining the final confirmation cancels before saving. Without --wizard there are no prompts.
+
+The wizard reads resolver addresses for the selected interface using resolvectl when available and checks system resolver files. It skips loopback stubs and asks before adding detected addresses. DNS forwarding can hide the actual upstream provider. It cannot reliably identify the product behind an address. Pi-hole and AdGuard Home can also be added manually.
+
+If requested, the host traceroute utility checks up to five hops toward the first public target. An address beyond the gateway is only a suggestion. The wizard asks before adding it. VPNs, nested routers and carrier NAT can make the suggestion inaccurate. Leaving this blank is fine. Add only devices and destinations you are permitted to monitor.

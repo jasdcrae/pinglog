@@ -41,7 +41,7 @@
         seen.add(key);
         const o = document.createElement('option');
         o.value = t.target;
-        o.textContent = t.target;
+        o.textContent = targetLabel(t.target);
         histT.appendChild(o);
       }
     }
@@ -53,7 +53,7 @@
         seen.add(t.target);
         const o = document.createElement('option');
         o.value = t.target;
-        o.textContent = t.target;
+        o.textContent = targetLabel(t.target);
         pathT.appendChild(o);
       }
     }
@@ -83,7 +83,7 @@
       data: {
         labels: BUCKET_LABELS,
         datasets: [{
-          label: `${d.target || ''} (${d.probe_type || ''})`,
+          label: `${targetLabel(d.target || '')} (${d.probe_type || ''})`,
           data: counts,
           backgroundColor: BUCKET_COLORS,
           borderColor: BUCKET_COLORS,
@@ -195,7 +195,7 @@
         </div>`;
       }).join('');
       return `<div class="ladder-row">
-        <span class="target">${escapeHtml(t.target)}</span>
+        <span class="target">${escapeHtml(targetLabel(t.target))}</span>
         <span class="pct ${overallCls === 'bad' ? 'bad' : overallCls === 'warn' ? 'warn' : 'ok'}" style="color: var(--${overallCls === 'bad' ? 'bad' : overallCls === 'warn' ? 'warn' : 'ok'})">${fmtPct(t.uptime_pct, 2)}</span>
         <div class="ladder-bars">${protoRows}</div>
       </div>`;

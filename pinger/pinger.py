@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 sys.path.insert(0, "/app")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import monitoring  # noqa: E402
 import pinglog_db  # noqa: E402
 from pinger import probes  # noqa: E402
 from pinger.ratelimit import rate_ok  # noqa: E402
@@ -26,11 +27,6 @@ from pinger.ratelimit import rate_ok  # noqa: E402
 log = logging.getLogger("pinger")
 
 # --- config ------------------------------------------------------------------
-
-
-def _csv(name: str, default: str) -> list[str]:
-    raw = os.environ.get(name, default)
-    return [s.strip() for s in raw.split(",") if s.strip()]
 
 
 def _int(name: str, default: int) -> int:
@@ -56,33 +52,43 @@ class Config:
     baseline_tracert_interval_s: int
     fail_streak_trigger: int
 
+    local_targets: list[str] = field(default_factory=list)
+    private_dns: list[str] = field(default_factory=list)
+
     def all_icmp_targets(self) -> list[str]:
         # LAN first because it's the fastest probe — gets us a quick LAN-health
         # signal before we spend time on the public-internet bursts.
         out: list[str] = []
-        for group in (self.lan_targets, self.edge_targets, self.public_targets, self.tailscale_targets):
+        for group in (
+            self.lan_targets,
+            self.edge_targets,
+            self.public_targets,
+            self.tailscale_targets,
+            self.local_targets,
+        ):
             for t in group:
                 if t not in out:
                     out.append(t)
         return out
 
 
-def load_config() -> Config:
-    tailscale = _csv("TAILSCALE_TARGETS", "")
-    dns_resolvers = _csv("DNS_RESOLVERS", "1.1.1.1")
+def load_config(values=None) -> Config:
+    values = values or monitoring.from_env()
     probe_iface = os.environ.get("PROBE_INTERFACE", "").strip() or None
 
     return Config(
         interval_s=_int("INTERVAL_S", 10),
         threshold_ms=float(_int("THRESHOLD_MS", 500)),
         db_path=os.environ.get("PINGLOG_DB", pinglog_db.DEFAULT_DB_PATH),
-        lan_targets=_csv("LAN_TARGETS", ""),
-        edge_targets=_csv("EDGE_TARGETS", ""),
-        public_targets=_csv("PUBLIC_TARGETS", "1.1.1.1,8.8.8.8,9.9.9.9"),
-        tailscale_targets=tailscale,
-        tcp_targets=_csv("TCP_TARGETS", "1.1.1.1:443,8.8.8.8:443"),
-        dns_resolvers=dns_resolvers,
-        dns_query=os.environ.get("DNS_QUERY", "example.org"),
+        lan_targets=monitoring.items(values, "LAN_TARGETS"),
+        edge_targets=monitoring.items(values, "EDGE_TARGETS"),
+        public_targets=monitoring.items(values, "PUBLIC_TARGETS"),
+        tailscale_targets=monitoring.items(values, "TAILSCALE_TARGETS"),
+        local_targets=monitoring.items(values, "LOCAL_TARGETS"),
+        private_dns=monitoring.items(values, "PRIVATE_DNS"),
+        tcp_targets=monitoring.items(values, "TCP_TARGETS"),
+        dns_resolvers=monitoring.items(values, "DNS_RESOLVERS"),
+        dns_query=values["DNS_QUERY"],
         probe_interface=probe_iface,
         baseline_tracert_interval_s=_int("BASELINE_TRACEROUTE_INTERVAL_S", 3600),
         fail_streak_trigger=_int("FAIL_STREAK_TRIGGER", 2),
@@ -122,8 +128,8 @@ def run_cycle(conn, cfg: Config, state: State, ts: int) -> None:
         except Exception:
             log.exception("icmp probe failed unexpectedly target=%s", t)
 
-    # 2. DNS — at most 2 resolvers per cycle, ≤1 q/s/resolver
-    for resolver in cfg.dns_resolvers:
+    # 2. Private resolvers are observed independently of public DNS.
+    for resolver in cfg.dns_resolvers + cfg.private_dns:
         try:
             r = probes.dns_probe(resolver, cfg.dns_query)
             pinglog_db.insert_sample(conn, ts=ts, target=resolver, probe_type="dns", **r)
@@ -239,8 +245,11 @@ def main() -> int:
             if cycle_start - last_cleanup >= 3600:
                 pinglog_db.prune(conn, cycle_start, int(os.getenv("RETENTION_DAYS", "90")))
                 last_cleanup = cycle_start
+            snapshot = monitoring.active(conn)
+            cfg = load_config(snapshot["values"])
             run_cycle(conn, cfg, state, cycle_start)
             pinglog_db.finish_cycle(conn, cycle_start)
+            pinglog_db.set_meta(conn, "applied_revision", snapshot["revision"])
         except Exception:
             # Catastrophic loop error: log + sleep, never crash the container.
             log.exception("run_cycle crashed; continuing")
