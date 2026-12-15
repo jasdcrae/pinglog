@@ -620,7 +620,8 @@ def trend():
         rows = conn.execute(
             "SELECT (ts - ?) * 144 / ? AS slot, probe_type AS proto, "
             "AVG(avg_ms) AS ms, MAX(avg_ms) AS peak, COUNT(avg_ms) AS n, AVG(loss_pct) AS loss "
-            "FROM samples WHERE ts BETWEEN ? AND ? AND ("
+            # Bound the scan by time before applying the per-protocol target filters.
+            "FROM samples INDEXED BY idx_samples_ts WHERE ts BETWEEN ? AND ? AND ("
             + " OR ".join(clauses or ["0"])
             + ") GROUP BY slot, probe_type ORDER BY slot",
             params,
