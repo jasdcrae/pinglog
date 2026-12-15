@@ -6,5 +6,17 @@
 {% for type,label in [('all','All'),('icmp','Ping'),('dns','DNS'),('tcp','TCP')] %}<button data-proto="{{type}}" aria-pressed="{{'true' if type=='all' else 'false'}}">{{label}}</button>{% endfor %}
 </div><small>Refreshes every 5 seconds</small></div>
 <section id="probes" aria-label="Live probes"></section>
+<div class="liveFooter">
+  <div id="probePages" role="group" aria-label="Probe pages" hidden>
+    <button id="previousProbes" class="round" aria-label="Previous probes">{{icon('left')}}</button>
+    <span id="probePage" aria-live="polite"></span>
+    <button id="nextProbes" class="round" aria-label="Next probes">{{icon('right')}}</button>
+  </div>
+  <small>{{timezone}} · {{interval}}s probe interval</small>
+</div>
+<dialog id="probeDetails" aria-labelledby="probeHeading">
+  <form method="dialog"><h2 id="probeHeading">Probe details</h2><button class="round" aria-label="Close">{{icon('close')}}</button></form>
+  <div id="selectedProbe" class="panel probeCard"></div>
+</dialog>
 {% endblock %}
 {% block scripts %}<script defer src="/static/js/live.js"></script>{% endblock %}
